@@ -1,49 +1,34 @@
 package expo.modules.applemusickit
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import com.apple.android.sdk.authentication.AuthenticationFactory
-import com.apple.android.sdk.authentication.AuthenticationManager
 import com.apple.android.sdk.authentication.TokenError
 import com.apple.android.sdk.authentication.TokenResult
 import expo.modules.kotlin.Promise
-import expo.modules.kotlin.activityresult.AppContextActivityResultContract
-import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import java.io.Serializable
-import androidx.activity.result.ActivityResultCallback
 
 private const val APPLE_MUSIC_PACKAGE = "com.apple.android.music"
+private const val REQUEST_CODE_BASE = 0x4D00
 
-private data class AuthInput(val developerToken: String) : Serializable
+// Process-wide, so a result left over from before a JS reload can't match a new attempt.
+private var attempts = 0
 
-private class AuthContract(
-  private val getAuthManager: () -> AuthenticationManager
-) : AppContextActivityResultContract<AuthInput, TokenResult> {
-  override fun createIntent(context: Context, input: AuthInput): Intent {
-    return getAuthManager().createIntentBuilder(input.developerToken).build()
-  }
+private class Waiter(val promise: Promise, val tokenOnly: Boolean)
 
-  override fun parseResult(input: AuthInput, resultCode: Int, intent: Intent?): TokenResult {
-    if (intent == null) {
-      return TokenResult(TokenError.UNKNOWN)
-    }
-    return getAuthManager().handleTokenResult(intent)
-  }
-}
+private class PendingAuth(val requestCode: Int, val waiters: List<Waiter>)
 
 class ExpoAppleMusicKitModule : Module() {
-  private var authLauncher: AppContextActivityResultLauncher<AuthInput, TokenResult>? = null
+  // Only touched on the main thread.
+  private var pending: PendingAuth? = null
 
   override fun definition() = ModuleDefinition {
     Name("ExpoAppleMusicKit")
-
-    RegisterActivityContracts {
-      authLauncher = registerForActivityResult(AuthContract(::authManager))
-    }
 
     AsyncFunction("isAvailable") {
       val context = appContext.reactContext ?: return@AsyncFunction false
@@ -55,13 +40,13 @@ class ExpoAppleMusicKitModule : Module() {
       return@AsyncFunction isAppleMusicInstalled(context)
     }
 
-    AsyncFunction("requestAuthorization") { developerToken: String, promise: Promise ->
-      startAuth(developerToken, promise, returnTokenOnly = false)
-    }
+    AsyncFunction("requestAuthorization") { developerToken: String?, promise: Promise ->
+      startAuth(developerToken, Waiter(promise, tokenOnly = false))
+    }.runOnQueue(Queues.MAIN)
 
-    AsyncFunction("getUserToken") { developerToken: String, promise: Promise ->
-      startAuth(developerToken, promise, returnTokenOnly = true)
-    }
+    AsyncFunction("getUserToken") { developerToken: String?, promise: Promise ->
+      startAuth(developerToken, Waiter(promise, tokenOnly = true))
+    }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("getAuthorizationStatus") {
       // The Android SDK doesn't expose persistent auth status; return notDetermined.
@@ -72,65 +57,104 @@ class ExpoAppleMusicKitModule : Module() {
       // No persisted session to clear on Android.
       return@AsyncFunction null
     }
-  }
 
-  private fun authManager(): AuthenticationManager {
-    val context = appContext.reactContext
-      ?: throw IllegalStateException("React context not available")
-    return AuthenticationFactory.createAuthenticationManager(context)
-  }
-
-  private fun startAuth(developerToken: String, promise: Promise, returnTokenOnly: Boolean) {
-    val context = appContext.reactContext
-    if (context == null) {
-      promise.reject("E_NO_CONTEXT", "React context not available", null)
-      return
-    }
-
-    if (!isAppleMusicInstalled(context)) {
-      promise.resolve(
-        mapOf(
-          "authorized" to false,
-          "error" to "Apple Music app is not installed"
-        )
-      )
-      return
-    }
-
-    val launcher = authLauncher
-    if (launcher == null) {
-      promise.reject("E_NO_LAUNCHER", "Activity launcher not available", null)
-      return
-    }
-
-    launcher.launch(AuthInput(developerToken), ActivityResultCallback { result ->
-      if (result.isError()) {
-        val error = result.getError()?.name ?: "UNKNOWN"
-        if (returnTokenOnly) {
-          promise.reject("E_AUTH_FAILED", error, null)
-        } else {
-          promise.resolve(
-            mapOf(
-              "authorized" to false,
-              "error" to error
-            )
-          )
-        }
-        return@ActivityResultCallback
+    // An activity result launcher loses the result when the host activity is recreated; this event doesn't.
+    OnActivityResult { activity, result ->
+      val auth = pending
+      if (auth != null && auth.requestCode == result.requestCode) {
+        pending = null
+        val token = parseResult(activity, result.resultCode, result.data)
+        auth.waiters.forEach { settle(it, token) }
       }
+    }
+  }
 
-      val token = result.getMusicUserToken()
-      if (returnTokenOnly) {
-        promise.resolve(token)
+  private fun startAuth(developerToken: String?, waiter: Waiter) {
+    val promise = waiter.promise
+
+    if (developerToken.isNullOrBlank()) {
+      promise.reject("E_MISSING_DEVELOPER_TOKEN", "A developer token is required on Android", null)
+      return
+    }
+
+    val activity = appContext.currentActivity
+    if (activity == null) {
+      promise.reject("E_NO_ACTIVITY", "No activity to show the Apple Music sign-in from", null)
+      return
+    }
+
+    if (!isAppleMusicInstalled(activity)) {
+      if (waiter.tokenOnly) {
+        promise.reject("E_APPLE_MUSIC_NOT_INSTALLED", "Apple Music app is not installed", null)
       } else {
         promise.resolve(
           mapOf(
-            "authorized" to true,
-            "userToken" to token
+            "authorized" to false,
+            "error" to "Apple Music app is not installed"
           )
         )
       }
-    })
+      return
+    }
+
+    // A newer call replaces the open screen and takes over earlier callers,
+    // so a result that never arrives can't block later sign-ins.
+    val previous = pending
+    val auth = PendingAuth(
+      requestCode = REQUEST_CODE_BASE + (attempts++ and 0xFF),
+      waiters = previous?.waiters.orEmpty() + waiter
+    )
+    pending = auth
+
+    try {
+      previous?.let { activity.finishActivity(it.requestCode) }
+      val intent = AuthenticationFactory.createAuthenticationManager(activity)
+        .createIntentBuilder(developerToken)
+        .build()
+      activity.startActivityForResult(intent, auth.requestCode)
+    } catch (e: Exception) {
+      pending = null
+      auth.waiters.forEach { it.promise.reject("E_AUTH_LAUNCH_FAILED", e.message, e) }
+    }
+  }
+
+  private fun parseResult(context: Context, resultCode: Int, data: Intent?): TokenResult {
+    if (data == null) {
+      // Leaving the sign-in screen with the system back gesture returns no data.
+      val error = if (resultCode == Activity.RESULT_CANCELED) TokenError.USER_CANCELLED else TokenError.UNKNOWN
+      return TokenResult(error)
+    }
+    return AuthenticationFactory.createAuthenticationManager(context).handleTokenResult(data)
+  }
+
+  private fun settle(waiter: Waiter, result: TokenResult) {
+    val token = result.musicUserToken
+
+    if (result.isError || token.isNullOrBlank()) {
+      val error = result.error?.name ?: "UNKNOWN"
+      if (waiter.tokenOnly) {
+        waiter.promise.reject("E_AUTH_FAILED", error, null)
+      } else {
+        waiter.promise.resolve(
+          mapOf(
+            "authorized" to false,
+            "error" to error
+          )
+        )
+      }
+      return
+    }
+
+    if (waiter.tokenOnly) {
+      waiter.promise.resolve(token)
+    } else {
+      waiter.promise.resolve(
+        mapOf(
+          "authorized" to true,
+          "userToken" to token
+        )
+      )
+    }
   }
 
   private fun isAppleMusicInstalled(context: Context): Boolean {
