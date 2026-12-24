@@ -1,6 +1,6 @@
 # Example app
 
-A button for every function in `@beatsphere/expo-apple-music-kit`. It needs a real device with the Apple Music app, signed in to an Apple Music account.
+Buttons to try `@beatsphere/expo-apple-music-kit`. It needs a real device with the Apple Music app, signed in to an Apple Music account.
 
 1. Pack the package from the repository root, so the example runs the same files npm would get:
 

@@ -11,6 +11,8 @@ No function was removed or renamed. Read "Changed" before you update.
 - `simplifyTrack()` returns `''` or `0` for details Apple leaves out, instead of `undefined`.
 - iOS: `getPlaybackState()` returns `unknown` until the user gives access. It used to look like `stopped`.
 - iOS: `artworkUrl` is `null` when MusicKit only has artwork that is private to the device.
+- iOS: `durationMs` is exact, and `null` when unknown. It was rounded down to whole seconds, and `0` when unknown.
+- Android: `E_NO_ACTIVITY` and `E_AUTH_LAUNCH_FAILED` replace `E_NO_CONTEXT` and `E_NO_LAUNCHER`.
 - Android: `getUserToken()` rejects with `E_APPLE_MUSIC_NOT_INSTALLED` when the Apple Music app is missing. It used to resolve with an object instead of a token.
 - Android: leaving the sign-in screen with the back gesture reports `USER_CANCELLED` instead of `UNKNOWN`.
 - `license` in `package.json` now points to the LICENSE file, because MIT does not cover the bundled Apple library.
@@ -23,7 +25,6 @@ No function was removed or renamed. Read "Changed" before you update.
 - iOS: `requestAuthorization(developerToken)` no longer rejects because of the extra argument.
 - iOS: a missing `NSAppleMusicUsageDescription` rejects with a clear error instead of ending the app.
 - iOS: the playback state is read on the main thread, and music videos include their details.
-- Importing the package no longer throws in Expo Go or on web.
 - `debugToken()` decodes base64url and UTF-8.
 - `formatArtworkUrl()` rounds the size, because Apple returns 404 for fractional sizes.
 - The config plugin uses `expo/config-plugins`, so it also resolves with strict package managers.
@@ -33,6 +34,7 @@ No function was removed or renamed. Read "Changed" before you update.
 - `types` option on `getRecentlyPlayedTracks()` and `getAllRecentlyPlayedTracks()`, to include songs played from the user's library.
 - `throwOnError` option on `getUserStorefront()`.
 - All ten documented resource types in `searchCatalog()`.
+- A development warning when the native module is not in the build.
 - `warnings` in the result of `debugToken()`.
 - `appleCode` and `title` on API errors.
 - Tests, CI, an example app and third-party notices.

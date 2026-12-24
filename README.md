@@ -79,7 +79,7 @@ async function connectAppleMusic(): Promise<string | null> {
 }
 ```
 
-Save the user token in secure storage and reuse it. On Android, each `requestAuthorization()` or `getUserToken()` call opens the sign-in screen.
+Save the user token in secure storage and reuse it. On Android, each `requestAuthorization()` or `getUserToken()` call opens the sign-in screen, so wait for one to finish before you start another.
 
 ### Now playing (iOS 16+)
 
@@ -125,12 +125,15 @@ const { results } = await searchCatalog(developerToken, 'Daft Punk', ['songs', '
 The API helpers throw an `Error` with a `status`, Apple's `appleCode` and `title`, and `code: 'API_ERROR'`. Network failures throw the error from `fetch`.
 
 ```tsx
+import { getHeavyRotation, type AppleMusicError } from '@beatsphere/expo-apple-music-kit';
+
 try {
   await getHeavyRotation(developerToken, userToken);
 } catch (error) {
-  if (error.status === 401) {
+  const { status } = error as AppleMusicError;
+  if (status === 401) {
     // Apple refused the developer token: get a new one from your server.
-  } else if (error.status === 403) {
+  } else if (status === 403) {
     // The user token is missing, expired or revoked: ask the user to connect again.
   }
 }
@@ -144,7 +147,7 @@ try {
 |----------|-------------|
 | `isAvailable()` | iOS: `true` in any build with this package. Android: whether the Apple Music app is installed |
 | `isAppleMusicAppInstalled()` | Android: whether the Apple Music app is installed. iOS: always `true` |
-| `requestAuthorization(developerToken?)` | Asks for access. Returns `{ authorized, userToken?, error? }`. The token is required on Android |
+| `requestAuthorization(developerToken?)` | Asks for access. Returns `{ authorized, userToken?, error? }`. The token is required on Android. There, `error` is one of the `E_AUTH_FAILED` messages below, or `Apple Music app is not installed` |
 | `getUserToken(developerToken)` | Returns a Music User Token, or rejects |
 | `getAuthorizationStatus()` | iOS: `authorized`, `denied`, `notDetermined` or `restricted`. Android: always `notDetermined` |
 | `getPlaybackState()` | Returns `{ status, track }`. `unknown` before the user gives access. `unsupported` on Android and iOS 15 |
@@ -171,7 +174,7 @@ Error codes from native calls:
 | `getRecentlyPlayedTracks(dev, user, limit?, offset?, { types }?)` | One page of recent tracks. `limit` is 10 by default, 30 at most |
 | `getAllRecentlyPlayedTracks(dev, user, { types }?)` | Up to 50 recent tracks. Rejects if the first request fails. If a later one fails, returns what it loaded |
 | `getRecentlyPlayedResources(dev, user, limit?)` | Recent albums, playlists and stations. 10 at most |
-| `getHeavyRotation(dev, user, limit?)` | Most played items. 10 at most |
+| `getHeavyRotation(dev, user, limit?)` | Most played items. 10 by default |
 | `searchCatalog(dev, term, types?, storefront?, limit?)` | Searches the catalog. 25 results per type at most |
 | `getUserStorefront(dev, user, { throwOnError }?)` | The user's country code. Returns `'us'` if the request fails, unless `throwOnError` is `true` |
 | `simplifyTrack(track)` | Turns an API track into a flat object |
@@ -204,7 +207,7 @@ Read these before you ship: the [Developer Program License Agreement](https://de
 
 ## Example app
 
-[`example/`](example) has a button for every function in this package.
+[`example/`](example) is a small app with buttons to try the package on a device.
 
 ## License
 
