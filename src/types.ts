@@ -63,13 +63,40 @@ export interface RecentlyPlayedResponse {
   next?: string;
 }
 
+export type RecentlyPlayedTrackType = 'songs' | 'library-songs' | 'music-videos' | 'library-music-videos';
+
+export interface RecentlyPlayedOptions {
+  /**
+   * Kinds of track to return. Without it, Apple returns catalog plays only: pass
+   * `['songs', 'library-songs']` to include songs played from the user's library.
+   */
+  types?: RecentlyPlayedTrackType[];
+}
+
+export type CatalogSearchType =
+  | 'activities'
+  | 'albums'
+  | 'apple-curators'
+  | 'artists'
+  | 'curators'
+  | 'music-videos'
+  | 'playlists'
+  | 'record-labels'
+  | 'songs'
+  | 'stations';
+
 /**
- * Error from the Apple Music REST API.
+ * Error from the Apple Music REST API. It is also an `Error`.
  */
 export interface AppleMusicError {
   code: string;
   message: string;
+  /** 401: the developer token was refused. 403: the user token is missing, expired or revoked. */
   status: number;
+  /** Apple's own error code, when the response has one. */
+  appleCode?: string;
+  /** Apple's short error title, when the response has one. */
+  title?: string;
 }
 
 /**
