@@ -15,6 +15,7 @@ No function was removed or renamed. Read "Changed" before you update.
 - Android: `E_NO_ACTIVITY` and `E_AUTH_LAUNCH_FAILED` replace `E_NO_CONTEXT` and `E_NO_LAUNCHER`.
 - Android: `getUserToken()` rejects with `E_APPLE_MUSIC_NOT_INSTALLED` when the Apple Music app is missing. It used to resolve with an object instead of a token.
 - Android: leaving the sign-in screen with the back gesture reports `USER_CANCELLED` instead of `UNKNOWN`.
+- Tests that mock `expo-modules-core` for this package must mock `requireOptionalNativeModule` from `expo` instead.
 - `license` in `package.json` now points to the LICENSE file, because MIT does not cover the bundled Apple library.
 
 ### Fixed

@@ -17,6 +17,8 @@ Independent project. Not affiliated with, sponsored or endorsed by Apple Inc. Ap
 - On Android, the Apple Music app must be installed on the device.
 - A paid Apple Developer account, for the [developer token](#developer-token).
 
+Known risk: on SDK 51 and 52, Android release APK builds may fail, because the Android Gradle plugin in those versions does not accept a local `.aar` file inside a library. Test a release build early.
+
 ## Install
 
 ```bash
