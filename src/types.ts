@@ -3,20 +3,30 @@
  */
 export interface AppleMusicAuthResult {
   authorized: boolean;
+  /** Android only. On iOS, call `getUserToken()` after authorization. */
   userToken?: string;
+  /**
+   * Why authorization failed. On Android this can be 'USER_CANCELLED', 'NO_SUBSCRIPTION',
+   * 'SUBSCRIPTION_EXPIRED', 'TOKEN_FETCH_ERROR' or 'UNKNOWN'.
+   */
   error?: string;
 }
 
 /**
- * Current playback state from SystemMusicPlayer (iOS 16+).
+ * Current playback state of the Music app (iOS 16+).
  */
 export interface PlaybackState {
   status: 'playing' | 'paused' | 'stopped' | 'interrupted' | 'unknown' | 'unsupported';
   track: {
+    /**
+     * Apple Music catalog ID when known, otherwise a library ID. When `artistName` is null this is
+     * a queue entry ID, which the Apple Music API does not accept.
+     */
     id: string | null;
     name: string | null;
     artistName: string | null;
     albumName: string | null;
+    /** Web URL, or null when MusicKit only has artwork that is private to the device. */
     artworkUrl: string | null;
     durationMs: number | null;
   } | null;
