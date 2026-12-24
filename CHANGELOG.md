@@ -1,0 +1,46 @@
+# Changelog
+
+## 0.2.0
+
+No function was removed or renamed. Read "Changed" before you update.
+
+### Changed
+
+- `getAllRecentlyPlayedTracks()` rejects when its first request fails. It used to return `[]`, so an expired user token looked like an empty history.
+- API errors are real `Error` objects. They still have `code`, `message` and `status`. If you use `instanceof Error` to detect network failures, check `error.status` instead.
+- `simplifyTrack()` returns `''` or `0` for details Apple leaves out, instead of `undefined`.
+- iOS: `getPlaybackState()` returns `unknown` until the user gives access. It used to look like `stopped`.
+- iOS: `artworkUrl` is `null` when MusicKit only has artwork that is private to the device.
+- Android: `getUserToken()` rejects with `E_APPLE_MUSIC_NOT_INSTALLED` when the Apple Music app is missing. It used to resolve with an object instead of a token.
+- Android: leaving the sign-in screen with the back gesture reports `USER_CANCELLED` instead of `UNKNOWN`.
+- `license` in `package.json` now points to the LICENSE file, because MIT does not cover the bundled Apple library.
+
+### Fixed
+
+- Android: apps that target SDK 31 or later no longer fail at manifest merge on a missing `android:exported`.
+- Android: `allowBackup` and `supportsRtl` conflicts with Apple's library are resolved by the config plugin.
+- Android: sign-in results are no longer lost when the activity is recreated, and overlapping calls all settle.
+- iOS: `requestAuthorization(developerToken)` no longer rejects because of the extra argument.
+- iOS: a missing `NSAppleMusicUsageDescription` rejects with a clear error instead of ending the app.
+- iOS: the playback state is read on the main thread, and music videos include their details.
+- Importing the package no longer throws in Expo Go or on web.
+- `debugToken()` decodes base64url and UTF-8.
+- `formatArtworkUrl()` rounds the size, because Apple returns 404 for fractional sizes.
+- The config plugin uses `expo/config-plugins`, so it also resolves with strict package managers.
+
+### Added
+
+- `types` option on `getRecentlyPlayedTracks()` and `getAllRecentlyPlayedTracks()`, to include songs played from the user's library.
+- `throwOnError` option on `getUserStorefront()`.
+- All ten documented resource types in `searchCatalog()`.
+- `warnings` in the result of `debugToken()`.
+- `appleCode` and `title` on API errors.
+- Tests, CI, an example app and third-party notices.
+
+### Removed
+
+- The `expo-modules-core` peer dependency. `expo` already includes it.
+
+## 0.1.0
+
+First release.
