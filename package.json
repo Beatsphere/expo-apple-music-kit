@@ -26,7 +26,8 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test \"test/*.test.js\"",
     "check:pack": "npm run build && node scripts/check-pack.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "typecheck:example": "npm run build && tsc -p test/tsconfig.example.json"
   },
   "keywords": [
     "expo",
@@ -55,6 +56,7 @@
     "react-native": ">=0.73.0"
   },
   "devDependencies": {
+    "@types/react": "~19.3.0",
     "expo": "^58.1.3",
     "react": "19.3.0",
     "react-native": "0.88.2",
