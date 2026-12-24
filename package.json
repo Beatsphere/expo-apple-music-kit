@@ -1,7 +1,7 @@
 {
   "name": "@beatsphere/expo-apple-music-kit",
-  "version": "0.1.0",
-  "description": "Expo native module for Apple MusicKit — authorization, now playing, playback state, and Apple Music REST API utilities for iOS and Android.",
+  "version": "0.2.0",
+  "description": "Expo native module for Apple MusicKit: authorization, now playing, user tokens and Apple Music API helpers for iOS and Android.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
@@ -17,7 +17,9 @@
     "app.plugin.js",
     "expo-module.config.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc",
@@ -38,7 +40,7 @@
     "android"
   ],
   "author": "BeatSphere (https://github.com/Beatsphere)",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Beatsphere/expo-apple-music-kit.git"

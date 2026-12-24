@@ -13,6 +13,8 @@ const sources = readdirSync('src').filter((file) => file.endsWith('.ts'));
 const expected = [
   'LICENSE',
   'README.md',
+  'CHANGELOG.md',
+  'THIRD_PARTY_NOTICES.md',
   'package.json',
   'app.plugin.js',
   'expo-module.config.json',
