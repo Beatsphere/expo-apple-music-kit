@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "MusicKit Example",
+    "slug": "expo-apple-music-kit-example",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "ios": { "bundleIdentifier": "com.example.applemusickit" },
+    "android": { "package": "com.example.applemusickit" },
+    "plugins": [
+      [
+        "@beatsphere/expo-apple-music-kit",
+        { "appleMusicUsageDescription": "This example shows your Apple Music listening activity on this screen." }
+      ]
+    ]
+  }
+}
