@@ -1,0 +1,92 @@
+name: Native build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'ios/**'
+      - 'src/**'
+      - 'example/**'
+      - app.plugin.js
+      - expo-module.config.json
+      - package.json
+      - .github/workflows/native-build.yml
+      - scripts/create-test-app.sh
+      - scripts/add-stub-library.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android, SDK ${{ matrix.sdk }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [51, 52, 54, 58]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: scripts/create-test-app.sh ${{ matrix.sdk }} android "$RUNNER_TEMP/app"
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --console=plain
+        working-directory: ${{ runner.temp }}/app/android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-sdk-${{ matrix.sdk }}
+          path: ${{ runner.temp }}/app/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 3
+      # Apple's library can't be in this repository, so build with a stand-in that has the same manifest.
+      - run: scripts/add-stub-library.sh "$RUNNER_TEMP/app"
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --console=plain
+        working-directory: ${{ runner.temp }}/app/android
+      - run: |
+          manifest=$(find app/build/intermediates/merged_manifests/release -name AndroidManifest.xml | head -1)
+          grep -A 3 SDKUriHandlerActivity "$manifest" | grep 'android:exported="true"'
+        working-directory: ${{ runner.temp }}/app/android
+
+  ios:
+    name: iOS, SDK ${{ matrix.sdk }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [54, 58]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: scripts/create-test-app.sh ${{ matrix.sdk }} ios "$RUNNER_TEMP/app"
+      - run: pod install
+        working-directory: ${{ runner.temp }}/app/ios
+      - run: >
+          xcodebuild -workspace MusicKitExample.xcworkspace -scheme MusicKitExample
+          -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/build" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
+        working-directory: ${{ runner.temp }}/app/ios
+      - run: ditto -c -k --keepParent "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/MusicKitExample.app" "$RUNNER_TEMP/MusicKitExample.app.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-sdk-${{ matrix.sdk }}
+          path: ${{ runner.temp }}/MusicKitExample.app.zip
+          retention-days: 3
