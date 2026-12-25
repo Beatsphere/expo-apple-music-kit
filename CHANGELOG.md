@@ -25,7 +25,7 @@ No function was removed or renamed.
 
 - Android: apps that target SDK 31 or later no longer fail at manifest merge. The config plugin adds the missing `android:exported`.
 - Android: `allowBackup` and `supportsRtl` conflicts with Apple's library are resolved by the config plugin.
-- Android: sign-in results are no longer lost when the activity is recreated, and overlapping calls all settle.
+- Android: sign-in results are no longer lost when the activity is recreated, and overlapping calls share one sign-in.
 - iOS: `requestAuthorization(developerToken)` no longer rejects because of the extra argument.
 - iOS: a missing `NSAppleMusicUsageDescription` rejects with a clear error instead of ending the app.
 - iOS: the playback state is read on the main thread, and music videos include their details.

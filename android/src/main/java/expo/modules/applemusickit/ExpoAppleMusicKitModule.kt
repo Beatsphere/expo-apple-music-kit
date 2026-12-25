@@ -1,5 +1,6 @@
 package expo.modules.applemusickit
 
+import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -7,6 +8,7 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.lang.ref.WeakReference
 import java.lang.reflect.InvocationTargetException
 
 private const val APPLE_MUSIC_PACKAGE = "com.apple.android.music"
@@ -17,7 +19,11 @@ private var attempts = 0
 
 private class Waiter(val promise: Promise, val tokenOnly: Boolean)
 
-private class PendingAuth(val requestCode: Int, val waiters: List<Waiter>)
+private class PendingAuth(
+  val requestCode: Int,
+  val waiters: List<Waiter>,
+  val activity: WeakReference<Activity>
+)
 
 class ExpoAppleMusicKitModule : Module() {
   // Only touched on the main thread.
@@ -106,12 +112,19 @@ class ExpoAppleMusicKitModule : Module() {
       return
     }
 
-    // A newer call replaces the open screen and takes over earlier callers,
-    // so a result that never arrives can't block later sign-ins.
+    // Share a sign-in that is already open: a second one would cancel it.
     val previous = pending
+    if (previous != null && previous.activity.get() === activity) {
+      pending = PendingAuth(previous.requestCode, previous.waiters + waiter, previous.activity)
+      return
+    }
+
+    // After the activity was recreated the old result may never arrive, so start again
+    // and take over the earlier callers.
     val auth = PendingAuth(
       requestCode = REQUEST_CODE_BASE + (attempts++ and 0xFF),
-      waiters = previous?.waiters.orEmpty() + waiter
+      waiters = previous?.waiters.orEmpty() + waiter,
+      activity = WeakReference(activity)
     )
     pending = auth
 

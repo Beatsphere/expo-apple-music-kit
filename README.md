@@ -114,7 +114,7 @@ async function connectAppleMusic(): Promise<string | null> {
 }
 ```
 
-Save the user token in secure storage and reuse it. On Android, each `requestAuthorization()` or `getUserToken()` call opens the sign-in screen, so wait for one to finish before you start another.
+Save the user token in secure storage and reuse it. On Android, each `requestAuthorization()` or `getUserToken()` call opens the sign-in screen. Calls made while it is open share its result.
 
 ### Now playing (iOS 16+)
 
@@ -231,7 +231,7 @@ Error codes from native calls:
 - Never put the `.p8` key in your app.
 - A Music User Token is a credential. Keep it in secure storage, such as `expo-secure-store`, and never log it.
 - It does not identify a person. Do not use it to log someone in. Link it only to a user who is already signed in to your app and who started the connection.
-- Treat Android device logs from a sign-in as sensitive, and check them for tokens before you share them.
+- On Android, Apple's library writes the developer token and the user token to the device log, also in release builds. Remove them before you share a log.
 
 ## Apple's rules
 
