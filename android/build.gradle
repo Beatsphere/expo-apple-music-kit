@@ -7,33 +7,8 @@ if (project.extensions.findByName('kotlin') == null) {
     apply plugin: 'kotlin-android'
 }
 
-apply plugin: 'maven-publish'
-
 group = 'expo.modules.applemusickit'
 version = '0.1.0'
-
-buildscript {
-    def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
-    if (expoModulesCorePlugin.exists()) {
-        apply from: expoModulesCorePlugin
-        applyKotlinExpoModulesCorePlugin()
-    }
-}
-
-afterEvaluate {
-    publishing {
-        publications {
-            release(MavenPublication) {
-                from components.release
-            }
-        }
-        repositories {
-            maven {
-                url = mavenLocal().url
-            }
-        }
-    }
-}
 
 android {
     namespace "expo.modules.applemusickit"
@@ -45,13 +20,6 @@ android {
         consumerProguardFiles 'consumer-rules.pro'
     }
 
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-        }
-    }
-
-    // `lint` replaced `lintOptions` in AGP 7; the old name is gone from AGP 9's DSL.
     lint {
         abortOnError = false
     }
@@ -71,21 +39,14 @@ android {
     }
 }
 
-repositories {
-    mavenCentral()
-    google()
-    flatDir {
-        dirs 'libs'
-    }
-}
-
 dependencies {
     implementation project(':expo-modules-core')
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:${getKotlinVersion()}"
-    implementation "androidx.activity:activity-ktx:1.10.1"
+    // Apple's sign-in activities extend AppCompatActivity.
+    implementation "androidx.appcompat:appcompat:1.6.1"
 
-    // Apple MusicKit Android SDK
-    // Download from: https://developer.apple.com/musickit/android/
+    // Apple's MusicKit authentication library for Android, from
+    // https://developer.apple.com/download/all/?q=Android%20MusicKit (sign-in needed)
     implementation files('libs/MusickitAuthenticationRelease.aar')
 }
 

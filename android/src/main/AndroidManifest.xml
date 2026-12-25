@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Lets the app see whether Apple Music is installed on Android 11+. -->
+  <queries>
+    <package android:name="com.apple.android.music" />
+  </queries>
+
+  <application>
+    <!-- Apple's library declares this activity without android:exported, which Android 12+ requires.
+         It must be exported: Apple Music calls it to return the user token. -->
+    <activity
+      android:name="com.apple.android.sdk.authentication.SDKUriHandlerActivity"
+      android:exported="true" />
+  </application>
+</manifest>
