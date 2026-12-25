@@ -42,12 +42,8 @@ android {
 dependencies {
     implementation project(':expo-modules-core')
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:${getKotlinVersion()}"
-    // Apple's sign-in activities extend AppCompatActivity.
+    // The sign-in activities in Apple's library, which each app adds itself, extend AppCompatActivity.
     implementation "androidx.appcompat:appcompat:1.6.1"
-
-    // Apple's MusicKit authentication library for Android, from
-    // https://developer.apple.com/download/all/?q=Android%20MusicKit (sign-in needed)
-    implementation files('libs/MusickitAuthenticationRelease.aar')
 }
 
 def safeExtGet(prop, fallback) {

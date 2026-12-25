@@ -16,13 +16,15 @@ Buttons to try `@beatsphere/expo-apple-music-kit`. It needs a real device with t
    npm install ../beatsphere-expo-apple-music-kit-0.2.0.tgz
    ```
 
-3. Make a developer token from your [MusicKit key](../README.md#developer-token):
+3. For Android, download [Apple's library](../README.md#android-add-apples-library), copy it to `example/vendor/`, and set `androidMusicKitAar` in the plugin options in `app.json`. Skip this for iOS.
+
+4. Make a developer token from your [MusicKit key](../README.md#developer-token):
 
    ```bash
    echo "EXPO_PUBLIC_APPLE_DEVELOPER_TOKEN=$(node scripts/make-token.mjs AuthKey_XXXXXXXXXX.p8 KEY_ID TEAM_ID 7)" > .env.local
    ```
 
-4. Run it on a connected device:
+5. Run it on a connected device:
 
    ```bash
    npx expo run:ios --device

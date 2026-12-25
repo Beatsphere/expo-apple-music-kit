@@ -9,6 +9,7 @@
     "ios/",
     "!ios/Pods",
     "android/",
+    "!android/libs",
     "!android/build",
     "!android/.gradle",
     "!android/.cxx",
@@ -18,8 +19,7 @@
     "expo-module.config.json",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md",
-    "THIRD_PARTY_NOTICES.md"
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc",
@@ -41,7 +41,7 @@
     "android"
   ],
   "author": "BeatSphere (https://github.com/Beatsphere)",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Beatsphere/expo-apple-music-kit.git"

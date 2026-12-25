@@ -2,7 +2,11 @@
 
 ## 0.2.0
 
-No function was removed or renamed. Read "Changed" before you update.
+No function was removed or renamed.
+
+### Breaking
+
+- Android: the package no longer includes Apple's MusicKit library, which Apple distributes under its own terms. For Android sign-in, download your own copy from Apple and set `androidMusicKitAar` in the config plugin. See "Android: add Apple's library" in the README. Without it apps still build, and sign-in rejects with `E_ANDROID_SDK_MISSING`. iOS needs no change.
 
 ### Changed
 
@@ -16,11 +20,10 @@ No function was removed or renamed. Read "Changed" before you update.
 - Android: `getUserToken()` rejects with `E_APPLE_MUSIC_NOT_INSTALLED` when the Apple Music app is missing. It used to resolve with an object instead of a token.
 - Android: leaving the sign-in screen with the back gesture reports `USER_CANCELLED` instead of `UNKNOWN`.
 - Tests that mock `expo-modules-core` for this package must mock `requireOptionalNativeModule` from `expo` instead.
-- `license` in `package.json` now points to the LICENSE file, because MIT does not cover the bundled Apple library.
 
 ### Fixed
 
-- Android: apps that target SDK 31 or later no longer fail at manifest merge on a missing `android:exported`.
+- Android: apps that target SDK 31 or later no longer fail at manifest merge. The config plugin adds the missing `android:exported`.
 - Android: `allowBackup` and `supportsRtl` conflicts with Apple's library are resolved by the config plugin.
 - Android: sign-in results are no longer lost when the activity is recreated, and overlapping calls all settle.
 - iOS: `requestAuthorization(developerToken)` no longer rejects because of the extra argument.
@@ -38,7 +41,8 @@ No function was removed or renamed. Read "Changed" before you update.
 - A development warning when the native module is not in the build.
 - `warnings` in the result of `debugToken()`.
 - `appleCode` and `title` on API errors.
-- Tests, CI, an example app and third-party notices.
+- `androidMusicKitAar` option in the config plugin.
+- Tests, CI and an example app.
 
 ### Removed
 

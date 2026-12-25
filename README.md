@@ -14,10 +14,8 @@ Independent project. Not affiliated with, sponsored or endorsed by Apple Inc. Ap
 
 - Expo SDK 51 or later, in a development build. Expo Go and web are not supported.
 - iOS 15.1 or later, and iOS 16 for `getPlaybackState()`. On SDK 51, set the iOS deployment target to 15.1 with [expo-build-properties](https://docs.expo.dev/versions/latest/sdk/build-properties/).
-- On Android, the Apple Music app must be installed on the device.
+- On Android, the Apple Music app must be installed on the device, and sign-in needs [Apple's library](#android-add-apples-library).
 - A paid Apple Developer account, for the [developer token](#developer-token).
-
-Known risk: on SDK 51 and 52, Android release APK builds may fail, because the Android Gradle plugin in those versions does not accept a local `.aar` file inside a library. Test a release build early.
 
 ## Install
 
@@ -47,13 +45,48 @@ npx expo run:ios   # or run:android
 
 `prebuild` can recreate the `ios/` and `android/` folders. SDK 57 and later do it by default, SDK 51 to 56 only with `--clean`. If you edit those folders by hand, use the steps below instead.
 
+### Android: add Apple's library
+
+Android sign-in uses Apple's own library. Apple distributes it to developers under its own terms, so you download your own copy. Without it your app still builds, but Android sign-in rejects with `E_ANDROID_SDK_MISSING`.
+
+1. Sign in to [Apple's downloads](https://developer.apple.com/download/all/?q=Android%20MusicKit) and get MusicKit for Android.
+2. Copy the authentication `.aar` (`musickitauth-release-<version>.aar`) into your project, for example to `vendor/`. Do not put it in a public repository.
+3. Add its path to the plugin options:
+
+   ```js
+   {
+     appleMusicUsageDescription: 'MyApp shows your friends what you are listening to.',
+     androidMusicKitAar: './vendor/musickitauth-release-1.1.2.aar',
+   }
+   ```
+
+4. Make a new build. EAS Build does not upload files that are in `.gitignore`, so make sure it gets this one.
+
+This package was written against version 1.1.2.
+
 <details>
 <summary>Without prebuild</summary>
 
 1. [Install Expo modules](https://docs.expo.dev/bare/installing-expo-modules/) if your app does not have them.
 2. Add `NSAppleMusicUsageDescription` to `ios/<YourApp>/Info.plist`.
 3. Run `npx pod-install`.
-4. If the Android build reports a conflict on `allowBackup` or `supportsRtl`, add `tools:replace="android:allowBackup,android:supportsRtl"` to `<application>` in your `AndroidManifest.xml`. List only the attributes your app sets.
+4. For Android sign-in, add the file to `android/app/build.gradle`. The path starts from `android/app`:
+
+   ```groovy
+   dependencies {
+       implementation(files("../../vendor/musickitauth-release-1.1.2.aar"))
+   }
+   ```
+
+   Then add this inside `<application>` in your `AndroidManifest.xml`:
+
+   ```xml
+   <activity
+     android:name="com.apple.android.sdk.authentication.SDKUriHandlerActivity"
+     android:exported="true" />
+   ```
+
+5. If the Android build reports a conflict on `allowBackup` or `supportsRtl`, add `tools:replace="android:allowBackup,android:supportsRtl"` to `<application>` in your `AndroidManifest.xml`. List only the attributes your app sets.
 
 </details>
 
@@ -162,6 +195,7 @@ Error codes from native calls:
 |------|----------|---------|
 | `E_MISSING_USAGE_DESCRIPTION` | iOS | `NSAppleMusicUsageDescription` is not in Info.plist. Add the plugin and make a new build |
 | `USER_TOKEN_ERROR` | iOS | Apple gave no user token. The message has Apple's reason |
+| `E_ANDROID_SDK_MISSING` | Android | [Apple's library](#android-add-apples-library) is not in this build |
 | `E_MISSING_DEVELOPER_TOKEN` | Android | No developer token was passed |
 | `E_APPLE_MUSIC_NOT_INSTALLED` | Android | `getUserToken()` was called without the Apple Music app installed |
 | `E_AUTH_FAILED` | Android | `getUserToken()` failed. The message is one of `USER_CANCELLED`, `NO_SUBSCRIPTION`, `SUBSCRIPTION_EXPIRED`, `TOKEN_FETCH_ERROR` or `UNKNOWN` |
@@ -213,4 +247,4 @@ Read these before you ship: the [Developer Program License Agreement](https://de
 
 ## License
 
-The code in this package is [MIT licensed](LICENSE). The bundled Apple MusicKit library for Android (`android/libs`) is not: it belongs to Apple, and this package gives you no licence to it. Get your own copy from [Apple](https://developer.apple.com/musickit/) and review Apple's terms before you ship or redistribute it. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). Apple's MusicKit library for Android is not part of this package and has its own terms.

@@ -4,6 +4,7 @@ dist/
 *.tsbuildinfo
 android/build/
 *.tgz
+*.aar
 .env*.local
 *.p8
 .expo/
