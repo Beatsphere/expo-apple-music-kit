@@ -1,0 +1,22 @@
+{
+  "name": "expo-apple-music-kit-example",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "ios": "expo run:ios",
+    "android": "expo run:android",
+    "start": "expo start",
+    "token": "node scripts/make-token.mjs"
+  },
+  "dependencies": {
+    "@beatsphere/expo-apple-music-kit": "^0.2.0",
+    "expo": "~58.1.3",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

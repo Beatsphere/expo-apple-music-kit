@@ -7,7 +7,7 @@ export interface AppleMusicAuthResult {
   userToken?: string;
   /**
    * Why authorization failed. On Android this can be 'USER_CANCELLED', 'NO_SUBSCRIPTION',
-   * 'SUBSCRIPTION_EXPIRED', 'TOKEN_FETCH_ERROR' or 'UNKNOWN'.
+   * 'SUBSCRIPTION_EXPIRED', 'TOKEN_FETCH_ERROR', 'UNKNOWN' or 'Apple Music app is not installed'.
    */
   error?: string;
 }

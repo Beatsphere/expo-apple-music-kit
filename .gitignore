@@ -3,3 +3,10 @@ dist/
 .DS_Store
 *.tsbuildinfo
 android/build/
+*.tgz
+*.aar
+.env*.local
+*.p8
+.expo/
+example/ios/
+example/android/

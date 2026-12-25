@@ -122,7 +122,6 @@ export async function getRecentlyPlayedResources(
 
 /**
  * Get heavy rotation (most played items).
- * @param limit Max 10 per request
  */
 export async function getHeavyRotation(
   developerToken: string,

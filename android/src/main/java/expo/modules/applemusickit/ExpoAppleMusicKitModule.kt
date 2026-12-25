@@ -1,17 +1,13 @@
 package expo.modules.applemusickit
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import com.apple.android.sdk.authentication.AuthenticationFactory
-import com.apple.android.sdk.authentication.TokenError
-import com.apple.android.sdk.authentication.TokenResult
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.lang.reflect.InvocationTargetException
 
 private const val APPLE_MUSIC_PACKAGE = "com.apple.android.music"
 private const val REQUEST_CODE_BASE = 0x4D00
@@ -63,8 +59,12 @@ class ExpoAppleMusicKitModule : Module() {
       val auth = pending
       if (auth != null && auth.requestCode == result.requestCode) {
         pending = null
-        val token = parseResult(activity, result.resultCode, result.data)
-        auth.waiters.forEach { settle(it, token) }
+        val signIn = try {
+          AppleAuthSdk.readResult(activity, result.resultCode, result.data)
+        } catch (e: Exception) {
+          SignInResult(null, "UNKNOWN")
+        }
+        auth.waiters.forEach { settle(it, signIn) }
       }
     }
   }
@@ -74,6 +74,15 @@ class ExpoAppleMusicKitModule : Module() {
 
     if (developerToken.isNullOrBlank()) {
       promise.reject("E_MISSING_DEVELOPER_TOKEN", "A developer token is required on Android", null)
+      return
+    }
+
+    if (!AppleAuthSdk.isPresent()) {
+      promise.reject(
+        "E_ANDROID_SDK_MISSING",
+        "Apple's MusicKit library is not in this build. Set androidMusicKitAar in the @beatsphere/expo-apple-music-kit config plugin and make a new build.",
+        null
+      )
       return
     }
 
@@ -108,30 +117,19 @@ class ExpoAppleMusicKitModule : Module() {
 
     try {
       previous?.let { activity.finishActivity(it.requestCode) }
-      val intent = AuthenticationFactory.createAuthenticationManager(activity)
-        .createIntentBuilder(developerToken)
-        .build()
-      activity.startActivityForResult(intent, auth.requestCode)
+      activity.startActivityForResult(AppleAuthSdk.signInIntent(activity, developerToken), auth.requestCode)
     } catch (e: Exception) {
       pending = null
-      auth.waiters.forEach { it.promise.reject("E_AUTH_LAUNCH_FAILED", e.message, e) }
+      val cause = (e as? InvocationTargetException)?.targetException ?: e
+      auth.waiters.forEach { it.promise.reject("E_AUTH_LAUNCH_FAILED", cause.message, cause) }
     }
   }
 
-  private fun parseResult(context: Context, resultCode: Int, data: Intent?): TokenResult {
-    if (data == null) {
-      // Leaving the sign-in screen with the system back gesture returns no data.
-      val error = if (resultCode == Activity.RESULT_CANCELED) TokenError.USER_CANCELLED else TokenError.UNKNOWN
-      return TokenResult(error)
-    }
-    return AuthenticationFactory.createAuthenticationManager(context).handleTokenResult(data)
-  }
+  private fun settle(waiter: Waiter, result: SignInResult) {
+    val token = result.token
 
-  private fun settle(waiter: Waiter, result: TokenResult) {
-    val token = result.musicUserToken
-
-    if (result.isError || token.isNullOrBlank()) {
-      val error = result.error?.name ?: "UNKNOWN"
+    if (token == null) {
+      val error = result.error ?: "UNKNOWN"
       if (waiter.tokenOnly) {
         waiter.promise.reject("E_AUTH_FAILED", error, null)
       } else {

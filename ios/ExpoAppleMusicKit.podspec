@@ -6,7 +6,7 @@ Pod::Spec.new do |s|
   s.name           = 'ExpoAppleMusicKit'
   s.version        = package['version']
   s.summary        = 'Apple MusicKit integration for Expo'
-  s.description    = 'Native Apple MusicKit module for React Native/Expo apps — authorization, playback state, and user token management.'
+  s.description    = 'Native Apple MusicKit module for React Native and Expo apps: authorization, playback state, and user token management.'
   s.author         = 'BeatSphere'
   s.homepage       = 'https://github.com/Beatsphere/expo-apple-music-kit'
   s.license        = 'MIT'
