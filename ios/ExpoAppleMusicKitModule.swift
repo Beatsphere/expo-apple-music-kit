@@ -94,7 +94,8 @@ public class ExpoAppleMusicKitModule: Module {
     }
 }
 
-private func statusName(_ status: MusicPlayer.PlaybackStatus) -> String {
+// AudioToolbox also has a MusicPlayer type, so the module name is needed.
+private func statusName(_ status: MusicKit.MusicPlayer.PlaybackStatus) -> String {
     switch status {
     case .playing, .seekingForward, .seekingBackward:
         return "playing"
@@ -109,7 +110,7 @@ private func statusName(_ status: MusicPlayer.PlaybackStatus) -> String {
     }
 }
 
-private func trackInfo(_ entry: MusicPlayer.Queue.Entry) -> [String: Any?] {
+private func trackInfo(_ entry: MusicKit.MusicPlayer.Queue.Entry) -> [String: Any?] {
     switch entry.item {
     case .song(let song):
         return track(

@@ -13,7 +13,7 @@ Independent project. Not affiliated with, sponsored or endorsed by Apple Inc. Ap
 ## Requirements
 
 - Expo SDK 51 or later, in a development build. Expo Go and web are not supported.
-- iOS 15.1 or later, and iOS 16 for `getPlaybackState()`. On SDK 51, set the iOS deployment target to 15.1 with [expo-build-properties](https://docs.expo.dev/versions/latest/sdk/build-properties/).
+- iOS 15.1 or later, or your Expo SDK's own minimum if that is higher. `getPlaybackState()` needs iOS 16. On SDK 51, set the iOS deployment target to 15.1 with [expo-build-properties](https://docs.expo.dev/versions/latest/sdk/build-properties/).
 - On Android, the Apple Music app must be installed on the device, and sign-in needs [Apple's library](#android-add-apples-library).
 - A paid Apple Developer account, for the [developer token](#developer-token).
 
